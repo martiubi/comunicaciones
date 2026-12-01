@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import simulacion
-#cio
+
 def ejecutar_programa(modulacion, k, fc, incluir_TasaError):
     # Muestra un mensaje de advertencia si no se ha seleccionado una modulación
     if modulacion == 0:
