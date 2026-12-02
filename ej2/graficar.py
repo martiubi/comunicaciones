@@ -1,6 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+def mostrar():
+    plt.show()
+
 def graficar_senales_PSD(senal_base, senal_modulada, t, psd, tasa_error, tipo_modulacion, k, fc):
     print("Graficando señales y PSD...")
     f, psd_cont, f_deltas, peso_deltas = psd
@@ -51,7 +54,28 @@ def graficar_senales_PSD(senal_base, senal_modulada, t, psd, tasa_error, tipo_mo
     ax3.grid(True, linestyle="--", alpha=0.6)
 
     plt.tight_layout()
-    plt.show()
 
 def graficar_tasa_error(tasa_error, tipo_modulacion, k, fc):
+    if tasa_error is None:
+        return
+
     print("Graficando tasa de error...")
+    eb_n0_db_teo, pb_teo, eb_n0_db_sim, ber_sim = tasa_error
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.set_title(f"Tasa de Error de Bit (BER) - {tipo_modulacion} (M = {2**k}, fc = {fc} Hz)")
+
+    # Curva teórica continua y puntos de simulación Monte Carlo
+    ax.semilogy(eb_n0_db_teo, pb_teo, color="tab:blue", linewidth=1.8, label="Teórica ($P_b$)")
+    ax.semilogy(eb_n0_db_sim, ber_sim, "o", color="tab:red", markersize=6, label="Simulada (Monte Carlo)")
+
+    # Limita el eje vertical para que la caída teórica extrema no aplaste los puntos simulados
+    ax.set_ylim(1e-7, 1)
+    ax.set_xlim(eb_n0_db_teo[0], eb_n0_db_teo[-1])
+
+    ax.set_xlabel(r"$\gamma_b = E_b / N_0$ (dB)")
+    ax.set_ylabel("Probabilidad de Error de Bit (BER)")
+    ax.grid(True, which="both", linestyle="--", alpha=0.6)
+    ax.legend(loc="upper right")
+
+    plt.tight_layout()

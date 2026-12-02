@@ -1,5 +1,4 @@
 import numpy as np
-from scipy.signal import welch
 
 def obtener_psd_MASK(k, fc, r=1.0):
     """

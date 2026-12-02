@@ -53,7 +53,7 @@ def simular(modulacion=1, k=1, fc=1, incluir_TasaError=False):
     M = 2**k
 
     # Arreglo de simbolos enviados sin modular (120.000 simbolos para calcular la tasa de error con precision)
-    simbolos_totales = np.random.randint(0, M, 120000)
+    simbolos_totales = np.random.randint(0, M, 100)
 
     Rs = 1                                              # Tasa de símbolos (símbolos por segundo)
     fs = 20 * fc                                        # Muestras por segundo (20 muestras por ciclo de portadora)
@@ -82,3 +82,5 @@ def simular(modulacion=1, k=1, fc=1, incluir_TasaError=False):
 
     if incluir_TasaError:
         graficar.graficar_tasa_error(tasa_error, tipo_modulacion, k, fc)
+
+    graficar.mostrar()
