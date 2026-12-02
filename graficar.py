@@ -19,8 +19,8 @@ def graficar_senales_PSD(senal_base, senal_modulada, t, PSD, tasa_error, tipo_mo
     ax2.set_title("Señal Modulada")
     ax2.grid(True, linestyle="--", alpha=0.6)
 
-    # Muestra los primeros 8 segundos para ver con claridad las ondas y transiciones
-    ax2.set_xlim(0, 8)
+    # Muestra los primeros 10 segundos para ver con claridad las ondas y transiciones
+    ax2.set_xlim(0, 10)
 
     plt.tight_layout()
     plt.show()
