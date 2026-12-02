@@ -12,3 +12,5 @@ def tasa_error_MFSK(k, fc):
 def tasa_error_MPSK(k, fc):
     print("Calculando Tasa de Error para M-PSK...")
     return None
+
+#test marti
