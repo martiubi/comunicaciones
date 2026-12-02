@@ -14,7 +14,7 @@ from scipy.special import erfc
 # ---------------------------------------------------------------
 
 EBN0_DB = np.arange(0, 20.5, 0.5)
-N_SIM = 400_000
+N_SIM = 400000
 rng = np.random.default_rng(1)
 
 def _Q(x):
