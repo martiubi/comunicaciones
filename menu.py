@@ -8,6 +8,7 @@ def ejecutar_programa(modulacion, k, fc, incluir_TasaError):
         messagebox.showwarning("Atención", "Por favor, seleccione un tipo de modulación.")
     else:
         print("Ejecutando simulación con los siguientes parámetros:")
+        print(f"Modulación: {modulacion}, k: {k}, fc: {fc}, Incluir Tasa de Error: {incluir_TasaError}")
         simulacion.simular(modulacion, k, fc, incluir_TasaError)
 
 def botones_ventana_principal(root, modulacion, k, fc, incluir_TasaError):

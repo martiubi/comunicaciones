@@ -4,10 +4,10 @@ import modulaciones
 import PSD
 import TasaError
 
-def simular_MASK(simbolos_totales, sps, t, k, fc, incluir_TasaError):
+def simular_MASK(senal_base, sps, t, k, fc, incluir_TasaError):
 
     # Calculo de la señal modulada
-    senal_modulada = modulaciones.senal_MASK(simbolos_totales, sps, t, k, fc)
+    senal_modulada = modulaciones.senal_MASK(senal_base, t, fc)
 
     # Cálculo de la Densidad Espectral de Potencia (PSD)
     psd = PSD.obtener_psd_MASK(k, fc)
@@ -19,10 +19,10 @@ def simular_MASK(simbolos_totales, sps, t, k, fc, incluir_TasaError):
 
     return senal_modulada, psd, tasa_error
 
-def simular_MFSK(simbolos_totales, sps, t, k, fc, incluir_TasaError):
+def simular_MFSK(senal_base, sps, t, k, fc, incluir_TasaError):
 
     # Calculo de la señal modulada
-    senal_modulada = modulaciones.senal_MFSK(simbolos_totales, sps, t, k, fc)
+    senal_modulada = modulaciones.senal_MFSK(senal_base, t, k, fc)
 
     # Cálculo de la Densidad Espectral de Potencia (PSD)
     psd = PSD.obtener_psd_MFSK(k, fc)
@@ -34,10 +34,10 @@ def simular_MFSK(simbolos_totales, sps, t, k, fc, incluir_TasaError):
 
     return senal_modulada, psd, tasa_error
 
-def simular_MPSK(simbolos_totales, sps, t, k, fc, incluir_TasaError):
+def simular_MPSK(senal_base, sps, t, k, fc, incluir_TasaError):
 
     # Calculo de la señal modulada
-    senal_modulada = modulaciones.senal_MPSK(simbolos_totales, sps, t, k, fc)
+    senal_modulada = modulaciones.senal_MPSK(senal_base, t, k, fc)
 
     # Cálculo de la Densidad Espectral de Potencia (PSD)
     psd = PSD.obtener_psd_MPSK(k, fc)
@@ -69,11 +69,11 @@ def simular(modulacion=1, k=1, fc=1, incluir_TasaError=False):
 
     # Simulación de la señal modulada, cálculo de PSD y tasa de error si corresponde
     if tipo_modulacion == "MASK": # MASK
-        senal_modulada, psd, tasa_error = simular_MASK(simbolos_totales, sps, t, k, fc, incluir_TasaError)
+        senal_modulada, psd, tasa_error = simular_MASK(senal_base, sps, t, k, fc, incluir_TasaError)
     elif tipo_modulacion == "MFSK": # MFSK
-        senal_modulada, psd, tasa_error = simular_MFSK(simbolos_totales, sps, t, k, fc, incluir_TasaError)
+        senal_modulada, psd, tasa_error = simular_MFSK(senal_base, sps, t, k, fc, incluir_TasaError)
     elif tipo_modulacion == "MPSK": # MPSK
-        senal_modulada, psd, tasa_error = simular_MPSK(simbolos_totales, sps, t, k, fc, incluir_TasaError)
+        senal_modulada, psd, tasa_error = simular_MPSK(senal_base, sps, t, k, fc, incluir_TasaError)
     else:
         raise ValueError("Tipo de modulación no válido. Debe ser 1 (MASK), 2 (MFSK) o 3 (MPSK).")
 
