@@ -4,7 +4,7 @@ Simulación en Python de sistemas de transmisión digital, con interfaz gráfica
 
 | Ejercicio | Tema | Carpeta |
 |---|---|---|
-| **1** | Transmisión digital en **banda base** | [`eje1/`](ej1/) |
+| **1** | Transmisión digital en **banda base** | [`ej1/`](ej1/) |
 | **2** | Transmisión digital **modulada** (pasabanda) | [`ej2/`](ej2/) |
 
 Cada ejercicio tiene su propio `README.md` con el detalle de su estado, su estructura y sus consideraciones.
