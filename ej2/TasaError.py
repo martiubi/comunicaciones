@@ -45,14 +45,12 @@ def funcion_Q(x):
     x_arr = np.asarray(x, dtype=float)
     return 0.5 * np.vectorize(math.erfc)(x_arr / np.sqrt(2.0))
 
-
 def bin_a_gray(n):
     """
     Convierte índices en binario natural a código Gray.
     Garantiza que símbolos adyacentes en amplitud o fase difieran en un solo bit.
     """
     return n ^ (n >> 1)
-
 
 def gray_a_bin(g, k):
     """
@@ -64,22 +62,54 @@ def gray_a_bin(g, k):
         n ^= (g >> shift)
     return n
 
-
 def calcular_pbe_hamming(alfa):
     """
-    Calcula la probabilidad teórica de error de bit decodificado (Pbe) para
-    Hamming (7,4) a partir de la probabilidad de error crudo del canal (alfa).
-
-    Como el código corrige cualquier bloque con 0 o 1 error, los errores en el
-    mensaje ocurren únicamente cuando caen i >= 2 errores en un bloque de 7 bits:
-        Pbe = (1/7) * sum_{i=2}^{7} i * C(7, i) * alfa^i * (1 - alfa)^(7 - i)
+    BER de los bits de mensaje tras decodificar Hamming (7,4), exacta para
+    errores de canal independientes con probabilidad alfa.
+    pesos[i] = suma, sobre todos los patrones de i errores en 7 bits, de la
+    fraccion de bits de mensaje que quedan erroneos despues de decodificar.
     """
-    pbe = np.zeros_like(alfa, dtype=float)
-    for i in range(2, 8):
-        comb = math.comb(7, i)
-        pbe += (i / 7.0) * comb * (alfa**i) * ((1.0 - alfa) ** (7 - i))
-    return pbe
+    alfa = np.asarray(alfa, dtype=float)
+    pesos = (0, 0, 9, 19, 16, 12, 7, 1)
+    return sum(w * alfa**i * (1.0 - alfa) ** (7 - i) for i, w in enumerate(pesos))
 
+
+def _distancia_bits(i, j):
+    """Cantidad de bits distintos entre las etiquetas Gray de las posiciones i, j."""
+    return bin(bin_a_gray(i) ^ bin_a_gray(j)).count("1")
+
+
+def alfa_exacta_ask(k, gamma):
+    """BER de canal exacta para M-ASK unipolar con mapeo Gray."""
+    M = 2**k
+    inv_sigma = np.sqrt(2.0 * k * gamma / ((M - 1) * (2 * M - 1) / 6.0))
+    total = 0.0
+    for i in range(M):
+        for j in range(M):
+            if i == j:
+                continue
+            d = abs(j - i)
+            p = funcion_Q((d - 0.5) * inv_sigma)
+            if 0 < j < M - 1:  # los niveles extremos tienen region abierta
+                p = p - funcion_Q((d + 0.5) * inv_sigma)
+            total = total + p * _distancia_bits(i, j)
+    return total / (M * k)
+
+def alfa_exacta_psk(k, gamma):
+    """BER de canal exacta para M-PSK Gray (integra la densidad de la fase)."""
+    M = 2**k
+    A = np.sqrt(k * np.asarray(gamma, dtype=float))[:, None]  # sqrt(Es/N0)
+    erfc = np.vectorize(math.erfc)
+    total = 0.0
+    for j in range(1, M):
+        th = np.linspace((2 * j - 1) * np.pi / M, (2 * j + 1) * np.pi / M, 401)
+        c = A * np.cos(th)
+        f = (np.exp(-A**2) / (2 * np.pi)
+             + c / (2 * np.sqrt(np.pi)) * np.exp(-(A * np.sin(th))**2) * erfc(-c))
+        p = np.sum((f[:, 1:] + f[:, :-1]) / 2, axis=1) * (th[1] - th[0])
+        peso = np.mean([_distancia_bits(i, (i + j) % M) for i in range(M)])
+        total = total + p * peso
+    return total / k
 
 # ==============================================================================
 # SECCIÓN 3: AUXILIARES DE SIMULACIÓN MONTE CARLO (EJES, TX Y RX)
@@ -100,8 +130,11 @@ def generar_ejes_gamma_b():
 
     return eb_n0_db_teo, eb_n0_teo, eb_n0_db_sim, eb_n0_sim
 
+def permutacion(n):
+    """Permutacion pseudoaleatoria fija, conocida por transmisor y receptor."""
+    return np.random.default_rng(1234).permutation(n)
 
-def generar_datos_tx(k, con_fec=False, n_bits=500000):
+def generar_datos_tx(k, con_fec=False, n_bits=120000):
     """
     Prepara la secuencia de transmisión para Monte Carlo:
       1. Genera bits aleatorios de información en bloques de 4 bits.
@@ -117,6 +150,8 @@ def generar_datos_tx(k, con_fec=False, n_bits=500000):
     # Codificación de canal (opcional)
     if con_fec:
         bits_canal = (bits_info.reshape(-1, 4) @ G_HAMMING % 2).ravel()
+        # Entrelazado: reparte los bits de cada bloque en simbolos distintos
+        bits_canal = bits_canal[permutacion(len(bits_canal))]
     else:
         bits_canal = bits_info
 
@@ -132,7 +167,6 @@ def generar_datos_tx(k, con_fec=False, n_bits=500000):
 
     return rng, n_sym, bits_info, n_bits_canal, potencias, idx_tx
 
-
 def recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec=False):
     """
     Convierte los índices de símbolos demodulados nuevamente a bits y,
@@ -147,6 +181,11 @@ def recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec=False):
     if not con_fec:
         return bits_canal_rx
 
+    # Desentrelazado (operacion inversa a la del transmisor)
+    ordenados = np.empty_like(bits_canal_rx)
+    ordenados[permutacion(n_bits_canal)] = bits_canal_rx
+    bits_canal_rx = ordenados
+
     # Reorganiza en palabras de 7 bits y calcula sus síndromes en base decimal (0..7)
     bloques_7 = bits_canal_rx.reshape(-1, 7).copy()
     sindromes = ((bloques_7 @ H_HAMMING.T) % 2) @ np.array([4, 2, 1])
@@ -159,7 +198,6 @@ def recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec=False):
 
     # Extrae únicamente los primeros 4 bits sistemáticos (mensaje recuperado)
     return bloques_7[:, :4].ravel()
-
 
 # ==============================================================================
 # SECCIÓN 4: CÁLCULO Y SIMULACIÓN DE TASA DE ERROR (M-ASK, M-PSK, M-FSK)
@@ -182,13 +220,12 @@ def tasa_error_MASK(k, fc, con_fec=False, n_bits=120000):
 
     # 1. Curva teórica: con FEC, la energía por bit transmitido cae a gamma_bc = Rc * gamma_b
     gamma_bc_teo = Rc * eb_n0_teo
-    pm_teo = (2.0 * (M - 1) / M) * funcion_Q(np.sqrt(3.0 * k * gamma_bc_teo / ((M - 1) * (2 * M - 1))))
-    alfa_teo = np.clip(pm_teo / k, 0.0, 0.5)
+    alfa_teo = alfa_exacta_ask(k, gamma_bc_teo)
     pb_teo = calcular_pbe_hamming(alfa_teo) if con_fec else alfa_teo
 
     # 2. Preparación de símbolos con codificación Gray y energía promedio Es
     rng, n_sym, bits_info, n_bits_canal, potencias, idx_tx = generar_datos_tx(k, con_fec, n_bits)
-    simbolos_tx = bin_a_gray(idx_tx)
+    simbolos_tx = gray_a_bin(idx_tx, k)  # posicion cuya etiqueta Gray son los datos
     Es = (M - 1) * (2 * M - 1) / 6.0
 
     # 3. Simulación Monte Carlo en canal AWGN unidimensional (1D)
@@ -204,14 +241,13 @@ def tasa_error_MASK(k, fc, con_fec=False, n_bits=120000):
         simbolos_rx = np.clip(np.round(r), 0, M - 1).astype(int)
 
         # Demapeo Gray -> Decodificación Hamming -> Conteo de errores de bit
-        idx_rx = gray_a_bin(simbolos_rx, k)
+        idx_rx = bin_a_gray(simbolos_rx)  # posicion detectada -> etiqueta Gray (datos)
         bits_rx = recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec)
 
         ber = np.mean(bits_info != bits_rx)
         ber_sim.append(ber if ber > 0 else np.nan)
 
     return eb_n0_db_teo, pb_teo, eb_n0_db_sim, np.array(ber_sim)
-
 
 def tasa_error_MPSK(k, fc, con_fec=False, n_bits=120000):
     """
@@ -224,18 +260,14 @@ def tasa_error_MPSK(k, fc, con_fec=False, n_bits=120000):
 
     eb_n0_db_teo, eb_n0_teo, eb_n0_db_sim, eb_n0_sim = generar_ejes_gamma_b()
 
-    # 1. Curva teórica (exacta para BPSK/QPSK, aproximación de vecinos cercanos para M >= 8)
+    # 1. Curva teórica exacta
     gamma_bc_teo = Rc * eb_n0_teo
-    if M in (2, 4):
-        alfa_teo = funcion_Q(np.sqrt(2.0 * gamma_bc_teo))
-    else:
-        alfa_teo = (2.0 / k) * funcion_Q(np.sqrt(2.0 * k * gamma_bc_teo) * np.sin(np.pi / M))
-    alfa_teo = np.clip(alfa_teo, 0.0, 0.5)
+    alfa_teo = alfa_exacta_psk(k, gamma_bc_teo)
     pb_teo = calcular_pbe_hamming(alfa_teo) if con_fec else alfa_teo
 
     # 2. Preparación de símbolos complejos con mapeo Gray sobre el círculo unitario
     rng, n_sym, bits_info, n_bits_canal, potencias, idx_tx = generar_datos_tx(k, con_fec, n_bits)
-    simbolos_tx = bin_a_gray(idx_tx)
+    simbolos_tx = gray_a_bin(idx_tx, k)  # posicion cuya etiqueta Gray son los datos
     s = np.exp(1j * (2.0 * np.pi * simbolos_tx / M))
 
     # 3. Simulación Monte Carlo en canal AWGN bidimensional (en fase I y cuadratura Q)
@@ -256,14 +288,13 @@ def tasa_error_MPSK(k, fc, con_fec=False, n_bits=120000):
             simbolos_rx = np.mod(np.round(ang_rx * M / (2.0 * np.pi)), M).astype(int)
 
         # Demapeo Gray -> Decodificación Hamming -> Conteo de errores de bit
-        idx_rx = gray_a_bin(simbolos_rx, k)
+        idx_rx = bin_a_gray(simbolos_rx)  # posicion detectada -> etiqueta Gray (datos)
         bits_rx = recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec)
 
         ber = np.mean(bits_info != bits_rx)
         ber_sim.append(ber if ber > 0 else np.nan)
 
     return eb_n0_db_teo, pb_teo, eb_n0_db_sim, np.array(ber_sim)
-
 
 def tasa_error_MFSK(k, fc, con_fec=False, n_bits=120000):
     """

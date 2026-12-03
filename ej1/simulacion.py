@@ -6,7 +6,7 @@ import TasaError
 
 RB = 1.0                 # Velocidad binaria [bits/s]
 SPS = 40                 # Muestras por símbolo (par, para los formatos RZ y Manchester)
-N_SIMBOLOS = 20000       # Cantidad de símbolos (la PSD estimada necesita una secuencia larga)
+N_SIMBOLOS = 200000       # Cantidad de símbolos (la PSD estimada necesita una secuencia larga)
 
 def simular_UNRZ(simbolos, sps, k, pulso, alfa, incluir_TasaError):
     senal = formatos.senal_UNRZ(simbolos, sps, pulso, alfa)
