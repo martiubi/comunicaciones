@@ -34,15 +34,6 @@ El pulso de Nyquist es un coseno realzado con roll-off configurable de 0 a 100 %
 | `TasaError.py` | Pb teórica en función de $\gamma_b = E_b/\eta$ y simulación Monte Carlo. |
 | `graficar.py` | Gráficos de símbolos, señal en banda base, PSD y curva de Pb. |
  
-## Estado del proyecto
- 
-### Implementado
-* **Menú principal (`menu.py`):** Selección del formato, orden $M = 2^k$ (solo M-ario), forma de pulso, roll-off y opción de incluir la tasa de error. Muestra avisos cuando una opción no se aplica al formato elegido.
-* **Formas de onda:** Los siete formatos, con pulso rectangular o de Nyquist. En Nyquist se marcan los instantes de muestreo, donde la interferencia entre símbolos es nula.
-* **Densidad Espectral de Potencia (PSD):** Cálculo teórico para cada formato, con las componentes discretas (deltas) de los formatos unipolares marcadas en su posición, y contraste con la PSD estimada de la señal simulada.
-* **Tasa de Error de Bit (Pb):** Curva teórica y simulación Monte Carlo en función de $\gamma_b$ para todos los formatos, con detección óptima y código Gray en M-ario.
-### Pendiente
-* **Interferencia intersimbólica (ISI):** Mostrar por simulación el efecto de la ISI (opción 3b del enunciado). El proyecto cubre la opción 3a (Pb en función de $\gamma_b$).
 ## Consideraciones
  
 * La velocidad binaria es $r_b = 1\ \text{bit/s}$, por lo que el eje de frecuencias en Hz equivale a $f/r_b$.
