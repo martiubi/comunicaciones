@@ -45,12 +45,14 @@ def funcion_Q(x):
     x_arr = np.asarray(x, dtype=float)
     return 0.5 * np.vectorize(math.erfc)(x_arr / np.sqrt(2.0))
 
+
 def bin_a_gray(n):
     """
     Convierte índices en binario natural a código Gray.
     Garantiza que símbolos adyacentes en amplitud o fase difieran en un solo bit.
     """
     return n ^ (n >> 1)
+
 
 def gray_a_bin(g, k):
     """
@@ -61,6 +63,7 @@ def gray_a_bin(g, k):
     for shift in range(1, k):
         n ^= (g >> shift)
     return n
+
 
 def calcular_pbe_hamming(alfa):
     """
@@ -76,40 +79,46 @@ def calcular_pbe_hamming(alfa):
 
 def _distancia_bits(i, j):
     """Cantidad de bits distintos entre las etiquetas Gray de las posiciones i, j."""
-    return bin(bin_a_gray(i) ^ bin_a_gray(j)).count("1")
+    x = bin_a_gray(i) ^ bin_a_gray(j)
+    return sum((x >> b) & 1 for b in range(16))
 
 
 def alfa_exacta_ask(k, gamma):
     """BER de canal exacta para M-ASK unipolar con mapeo Gray."""
     M = 2**k
     inv_sigma = np.sqrt(2.0 * k * gamma / ((M - 1) * (2 * M - 1) / 6.0))
+    pos = np.arange(M)
     total = 0.0
-    for i in range(M):
-        for j in range(M):
-            if i == j:
-                continue
-            d = abs(j - i)
-            p = funcion_Q((d - 0.5) * inv_sigma)
-            if 0 < j < M - 1:  # los niveles extremos tienen region abierta
-                p = p - funcion_Q((d + 0.5) * inv_sigma)
-            total = total + p * _distancia_bits(i, j)
+    for d in range(1, M):
+        # Suma de bits errados sobre todos los pares (i, j) a distancia d
+        i = pos[:-d]
+        bits = _distancia_bits(i, i + d)
+        todos = 2 * bits.sum()
+        # Los pares que terminan en un nivel extremo tienen region abierta
+        extremos = bits[0] + bits[-1]
+        total = total + (todos * funcion_Q((d - 0.5) * inv_sigma)
+                         - (todos - extremos) * funcion_Q((d + 0.5) * inv_sigma))
     return total / (M * k)
+
 
 def alfa_exacta_psk(k, gamma):
     """BER de canal exacta para M-PSK Gray (integra la densidad de la fase)."""
     M = 2**k
     A = np.sqrt(k * np.asarray(gamma, dtype=float))[:, None]  # sqrt(Es/N0)
     erfc = np.vectorize(math.erfc)
+    puntos = max(9, 6400 // M + 1)  # menos puntos por sector cuanto mas angosto
+    pos = np.arange(M)
     total = 0.0
     for j in range(1, M):
-        th = np.linspace((2 * j - 1) * np.pi / M, (2 * j + 1) * np.pi / M, 401)
+        th = np.linspace((2 * j - 1) * np.pi / M, (2 * j + 1) * np.pi / M, puntos)
         c = A * np.cos(th)
         f = (np.exp(-A**2) / (2 * np.pi)
              + c / (2 * np.sqrt(np.pi)) * np.exp(-(A * np.sin(th))**2) * erfc(-c))
         p = np.sum((f[:, 1:] + f[:, :-1]) / 2, axis=1) * (th[1] - th[0])
-        peso = np.mean([_distancia_bits(i, (i + j) % M) for i in range(M)])
+        peso = np.mean(_distancia_bits(pos, (pos + j) % M))
         total = total + p * peso
     return total / k
+
 
 # ==============================================================================
 # SECCIÓN 3: AUXILIARES DE SIMULACIÓN MONTE CARLO (EJES, TX Y RX)
@@ -130,11 +139,13 @@ def generar_ejes_gamma_b():
 
     return eb_n0_db_teo, eb_n0_teo, eb_n0_db_sim, eb_n0_sim
 
+
 def permutacion(n):
     """Permutacion pseudoaleatoria fija, conocida por transmisor y receptor."""
     return np.random.default_rng(1234).permutation(n)
 
-def generar_datos_tx(k, con_fec=False, n_bits=120000):
+
+def generar_datos_tx(k, con_fec=False, n_bits=500000):
     """
     Prepara la secuencia de transmisión para Monte Carlo:
       1. Genera bits aleatorios de información en bloques de 4 bits.
@@ -167,6 +178,7 @@ def generar_datos_tx(k, con_fec=False, n_bits=120000):
 
     return rng, n_sym, bits_info, n_bits_canal, potencias, idx_tx
 
+
 def recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec=False):
     """
     Convierte los índices de símbolos demodulados nuevamente a bits y,
@@ -198,6 +210,7 @@ def recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec=False):
 
     # Extrae únicamente los primeros 4 bits sistemáticos (mensaje recuperado)
     return bloques_7[:, :4].ravel()
+
 
 # ==============================================================================
 # SECCIÓN 4: CÁLCULO Y SIMULACIÓN DE TASA DE ERROR (M-ASK, M-PSK, M-FSK)
@@ -249,6 +262,7 @@ def tasa_error_MASK(k, fc, con_fec=False, n_bits=120000):
 
     return eb_n0_db_teo, pb_teo, eb_n0_db_sim, np.array(ber_sim)
 
+
 def tasa_error_MPSK(k, fc, con_fec=False, n_bits=120000):
     """
     Calcula la curva teórica y la simulación Monte Carlo de BER para M-PSK
@@ -296,6 +310,7 @@ def tasa_error_MPSK(k, fc, con_fec=False, n_bits=120000):
 
     return eb_n0_db_teo, pb_teo, eb_n0_db_sim, np.array(ber_sim)
 
+
 def tasa_error_MFSK(k, fc, con_fec=False, n_bits=120000):
     """
     Calcula la curva teórica y la simulación Monte Carlo de BER para M-FSK
@@ -321,17 +336,19 @@ def tasa_error_MFSK(k, fc, con_fec=False, n_bits=120000):
 
     # 3. Simulación Monte Carlo en M dimensiones ortogonales
     ber_sim = []
-    filas = np.arange(n_sym)
     for gamma_b in eb_n0_sim:
         gamma_bc = Rc * gamma_b
         sigma = np.sqrt(1.0 / (2.0 * k * gamma_bc))
 
-        # Salida de los M correladores: todos reciben ruido, solo el tono enviado suma +1
-        R = rng.normal(0.0, sigma, size=(n_sym, M))
-        R[filas, idx_tx] += 1.0
-
-        # Decisor por máxima correlación (elige el tono de mayor energía)
-        idx_rx = np.argmax(R, axis=1)
+        # Salida de los M correladores, por tandas para no agotar la memoria
+        idx_rx = np.empty(n_sym, dtype=int)
+        tanda = max(1, 2_000_000 // M)
+        for ini in range(0, n_sym, tanda):
+            enviados = idx_tx[ini:ini + tanda]
+            R = rng.normal(0.0, sigma, size=(len(enviados), M))
+            R[np.arange(len(enviados)), enviados] += 1.0
+            # Decisor por máxima correlación
+            idx_rx[ini:ini + tanda] = np.argmax(R, axis=1)
         bits_rx = recuperar_bits_info(idx_rx, potencias, n_bits_canal, con_fec)
 
         ber = np.mean(bits_info != bits_rx)
