@@ -62,17 +62,6 @@ Ambos ejercicios comparten la misma organización modular:
 * **SciPy:** Convolución por FFT, estimación de PSD (Welch) y función de error complementaria.
 * **Matplotlib:** Visualización de señales, espectros y curvas de error.
 
-## Estado del proyecto
-
-| Nivel del enunciado | Ejercicio 1 | Ejercicio 2 |
-|---|---|---|
-| Nivel 1: formas de onda y PSD de al menos dos esquemas | Implementado | Implementado |
-| Nivel 2: script genérico para elegir el esquema | Implementado | Implementado |
-| Nivel 3a: Pb en función de $\gamma_b$ | Implementado | Implementado |
-| Nivel 3b | Pendiente (efecto de la ISI) | Pendiente (control de errores) |
-
-El enunciado pide completar el nivel 3 con **una** de las dos opciones. En ambos ejercicios se desarrolló la opción **3a**.
-
 ## Ejecución
 
 1. Instalar las dependencias necesarias:
