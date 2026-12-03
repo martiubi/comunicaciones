@@ -13,7 +13,7 @@ Cada ejercicio tiene su propio `README.md` con el detalle de su estado, su estru
 
 ### Ejercicio 1: Banda base
 * **Formatos:** Unipolar NRZ, Unipolar RZ, Polar NRZ, Polar RZ, Manchester, AMI y M-ario.
-* **Pulsos:** Rectangular y de Nyquist (coseno realzado con roll-off configurable; con 0 % resulta el pulso $\mathrm{sinc}(rt)$).
+* **Pulsos:** Rectangular y de Nyquist (coseno realzado con roll-off configurable; con 0 % resulta el pulso sinc.
 * **Resultados:** Forma de onda en el tiempo, PSD (teórica y estimada de la señal simulada) y curva de Pb en función de $\gamma_b$.
 
 ### Ejercicio 2: Modulación digital pasabanda
